@@ -149,9 +149,17 @@ http {
     # Simple DOS Mitigation
     ##
 
-    # Key = IPv4 address, or the /64 for IPv6 (one client owns a whole /64)
+    # Key = IPv4 address, or the /64 for IPv6 (one client owns a whole /64).
+    # $remote_addr is compressed ("::" for the longest run of zero groups): when
+    # "::" falls inside the first four groups, the /64 is rebuilt from what is
+    # left, otherwise 2001:db8:abcd::1:2:3 would get a key of its own. "::"
+    # right after the first group gives a wider key, never a finer one.
     map $remote_addr $limit_key {
+        "~^::ffff:[0-9.]+$"                                               $binary_remote_addr;
         "~^(?<p64>[0-9a-fA-F]+:[0-9a-fA-F]+:[0-9a-fA-F]+:[0-9a-fA-F]+):" $p64;
+        "~^(?<p48>[0-9a-fA-F]+:[0-9a-fA-F]+:[0-9a-fA-F]+)::"              $p48:0;
+        "~^(?<p32>[0-9a-fA-F]+:[0-9a-fA-F]+)::"                           $p32:0:0;
+        "~^(?<pfx>[0-9a-fA-F]*)::"                                        v6-$pfx;
         default $binary_remote_addr;
     }
     # Max connections per IP
