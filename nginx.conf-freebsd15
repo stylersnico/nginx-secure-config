@@ -48,7 +48,7 @@ http {
 
     ssl_protocols TLSv1.2 TLSv1.3;
     # For older systems, see: https://blog.nginx.org/blog/pqc-nginx
-    ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;
+    ssl_ecdh_curve X25519MLKEM768/X25519:prime256v1;  # hybrid PQC in its own tuple: chosen whenever the client supports it
     ssl_session_timeout 1d;
     ssl_session_cache shared:SSL:50m;
     ssl_session_tickets off;
