@@ -23,6 +23,10 @@ Results :
 If you want to use a NGINX release that support every of this, you need to use the package **nginx-extras** on Debian 13 that support every feature listed here.
 For FreeBSD 15, you will need the package **nginx-full**.
 
+## Security audit
+
+See [SECURITY-AUDIT.md](SECURITY-AUDIT.md): the findings fixed after a review of this configuration, with the attack each one allowed and how the fix was checked.
+
 
 --------
 
