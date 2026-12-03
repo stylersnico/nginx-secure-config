@@ -118,7 +118,7 @@ http {
     gzip on;
     gzip_disable "msie6";
     gzip_vary on;
-    gzip_proxied no-cache no-store private expired auth;
+    gzip_proxied any;
     gzip_comp_level 6;
     gzip_buffers 16 8k;
     gzip_http_version 1.1;
