@@ -64,18 +64,32 @@ http {
 
     # Common security headers
     # Adapt these to your website needs - may break legacy CMS or poorly built websites
-    more_set_headers "Content-Security-Policy : default-src https: data: 'unsafe-inline' 'unsafe-eval' always";
-    more_set_headers "Permissions-Policy: geolocation=();midi=();notifications=();push=();sync-xhr=();microphone=();camera=();magnetometer=();gyroscope=();speaker self;vibrate=();fullscreen self;payment=();;";
-    more_set_headers "Strict-Transport-Security : max-age=15768000; includeSubDomains; preload";
-    more_set_headers "X-Frame-Options : SAMEORIGIN";
-    more_set_headers "X-Xss-Protection : 1; mode=block";
-    more_set_headers "X-Content-Type-Options : nosniff";
-    more_set_headers "Referrer-Policy : strict-origin-when-cross-origin";
-    more_set_headers "Server : Follow Beastie";
-    more_set_headers "Cross-Origin-Opener-Policy : same-origin";
-    more_set_headers "Cross-Origin-Embedder-Policy : unsafe-none";
-    more_set_headers "Origin-Agent-Cluster : ?1";
-    more_set_headers "Permissions-Policy : accelerometer=(), ambient-light-sensor=(), autoplay=(), battery=(), camera=(), clipboard-read=(), clipboard-write=(), display-capture=(), document-domain=(), encrypted-media=(), fullscreen=(), gamepad=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), speaker-selection=(), sync-xhr=(), usb=(), xr-spatial-tracking=()";
+    # Defaults, sent only when the backend (proxy_pass, fastcgi_pass...) sends none:
+    # more_set_headers replaces any header of the same name, so a fixed value here would
+    # overwrite the stricter CSP of Nextcloud, Passbolt, etc. Loosen the CSP per site if needed.
+    map $upstream_http_content_security_policy $csp_final {
+        ""      "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; upgrade-insecure-requests";
+        default $upstream_http_content_security_policy;
+    }
+    map $upstream_http_x_frame_options $xfo_final {
+        ""      "SAMEORIGIN";
+        default $upstream_http_x_frame_options;
+    }
+    map $upstream_http_referrer_policy $referrer_final {
+        ""      "strict-origin-when-cross-origin";
+        default $upstream_http_referrer_policy;
+    }
+    more_set_headers "Content-Security-Policy: $csp_final";
+    more_set_headers "X-Frame-Options: $xfo_final";
+    more_set_headers "Referrer-Policy: $referrer_final";
+    # 1 year: the minimum for the HSTS preload list
+    more_set_headers "Strict-Transport-Security: max-age=31536000; includeSubDomains; preload";
+    more_set_headers "X-Content-Type-Options: nosniff";
+    more_set_headers "Server: Follow Beastie";
+    more_set_headers "Cross-Origin-Opener-Policy: same-origin";
+    more_set_headers "Cross-Origin-Embedder-Policy: unsafe-none";
+    more_set_headers "Origin-Agent-Cluster: ?1";
+    more_set_headers "Permissions-Policy: accelerometer=(), ambient-light-sensor=(), autoplay=(), battery=(), camera=(), clipboard-read=(), clipboard-write=(), display-capture=(), document-domain=(), encrypted-media=(), fullscreen=(), gamepad=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), speaker-selection=(), sync-xhr=(), usb=(), xr-spatial-tracking=()";
 
     ##
     # OCSP Stapling
@@ -104,7 +118,7 @@ http {
     gzip on;
     gzip_disable "msie6";
     gzip_vary on;
-    gzip_proxied any;
+    gzip_proxied no-cache no-store private expired auth;
     gzip_comp_level 6;
     gzip_buffers 16 8k;
     gzip_http_version 1.1;
@@ -125,21 +139,30 @@ http {
     # Use thread pool for file I/O - see https://www.nginx.com/blog/thread-pools-boost-performance-9x/
     aio threads;
 
-    # Enable 0-RTT support for TLS 1.3
-    ssl_early_data on;
-    proxy_set_header Early-Data $ssl_early_data;
+    # TLS 1.3 0-RTT is off: early data can be replayed by anyone on the path, and nginx only
+    # forwards the Early-Data header while no location sets its own proxy_set_header.
+    # Enable it per server only for idempotent sites, and repeat
+    # "proxy_set_header Early-Data $ssl_early_data;" in every location that sets headers.
+    ssl_early_data off;
 
     ##
     # Simple DOS Mitigation
     ##
 
+    # Key = IPv4 address, or the /64 for IPv6 (one client owns a whole /64)
+    map $remote_addr $limit_key {
+        "~^(?<p64>[0-9a-fA-F]+:[0-9a-fA-F]+:[0-9a-fA-F]+:[0-9a-fA-F]+):" $p64;
+        default $binary_remote_addr;
+    }
     # Max connections per IP
-    limit_conn_zone $binary_remote_addr zone=limit_per_ip:10m;
+    limit_conn_zone $limit_key zone=limit_per_ip:10m;
     limit_conn limit_per_ip 40;
 
     # Max requests per second by IP
-    limit_req_zone $binary_remote_addr zone=allips:10m rate=400r/s;
+    limit_req_zone $limit_key zone=allips:10m rate=400r/s;
     limit_req zone=allips burst=400 nodelay;
+    # Login pages: add "limit_req zone=login burst=10 nodelay;" in their location
+    limit_req_zone $limit_key zone=login:10m rate=30r/m;
 
     ##
     # PHP-FPM Configuration (if used)

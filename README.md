@@ -9,7 +9,9 @@ The goal of this project is to provide the most secure and supported <code>nginx
 * x25519 support
 * TLS 1.3 support
 * Multiple <code>ssl_ecdh_curve</code> support
-* 0-RTT support for TLS 1.3
+* 0-RTT for TLS 1.3, off by default (replayable): see the comment in <code>nginx.conf</code> to enable it per site
+* Security headers that keep the stricter ones sent by your backend (CSP, X-Frame-Options, Referrer-Policy)
+* Per-IP limits keyed on the /64 for IPv6 clients
 * Crowdsec NGINX bouncer (Don't forget to uncomment the line at the beginning for LUA support)
 * And much more ...
 
