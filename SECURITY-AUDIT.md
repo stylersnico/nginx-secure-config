@@ -4,6 +4,25 @@ Audit of this configuration: `nginx.conf`, `nginx.conf-debian-extras`, `nginx.co
 
 This report lists the findings that are fixed. Line numbers point to `nginx.conf` as it is now. `nginx.conf-debian-extras` is the same file, and `nginx.conf-freebsd15` has the same blocks.
 
+## How this audit was done
+
+- **AI**: Claude Opus 5.5 (`claude-opus-5-5`, by Anthropic), working in Claude Code as a single agent. The repository owner set the scope and the rules, and decided what to fix and what to leave open.
+- **Effort level** (the Claude Code reasoning effort setting), by pass:
+
+| Pass | When | Effort |
+|---|---|---|
+| First pass: full static review of the repository | before 30 November 2026 | medium |
+| Checks on the running systems, first fixes | 30 November to 3 December (midday) | medium |
+| Second, deeper pass; fixes, live checks and this report | 3 December 2026 | max |
+
+- **Method**:
+  1. Read the whole repository before drawing any conclusion, one repository at a time.
+  2. Keep only findings that are verified, or plausible with a precise scenario. No generic best practice without a shown impact.
+  3. For each finding: file and line, severity (critical, high, medium, low), a concrete attack (payload or request where it applies) and the smallest fix.
+  4. Where a finding depends on parsing or runtime behaviour, check it against the upstream source code, then reproduce it in a sandbox.
+  5. On production systems, use only harmless requests and test files. No exploit was run against them.
+  6. Apply the smallest fix and check it before and after. Only fixed findings are published here.
+
 ## Summary
 
 | ID | Severity | Finding | Fix |
