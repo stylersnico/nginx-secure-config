@@ -47,7 +47,13 @@ http {
     ##
 
     ssl_protocols TLSv1.2 TLSv1.3;
-    # For older systems, see: https://blog.nginx.org/blog/pqc-nginx
+    # Needs OpenSSL 3.5+ (3.5.6+ / 3.6.2+ advised, CVE-2026-2673). With an older OpenSSL
+    # (Debian 12, Ubuntu 24.04) nginx refuses to start on this line: use
+    # "ssl_ecdh_curve X25519:prime256v1;" there (no post-quantum key exchange possible).
+    # Keep the groups listed explicitly: on OpenSSL 3.5.0-3.5.5 / 3.6.0-3.6.1 a list
+    # that uses DEFAULT loses its hybrid tier (CVE-2026-2673).
+    # CNSA 2.0 levels (ML-KEM-1024 + P-384 first, browsers keep X25519MLKEM768):
+    #ssl_ecdh_curve SecP384r1MLKEM1024:X25519MLKEM768/secp384r1:X25519:prime256v1;
     ssl_ecdh_curve X25519MLKEM768/X25519:prime256v1;  # hybrid PQC in its own tuple: chosen whenever the client supports it
     ssl_session_timeout 1d;
     ssl_session_cache shared:SSL:50m;

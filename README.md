@@ -3,6 +3,12 @@
 The goal of this project is to provide the most secure and supported <code>nginx.conf</code> file with support for very latest improvements like:
 
 * NEW : Added support for Post-Quantum Cryptography (PQC) by default in <code>ssl_ecdh_curve</code>, see https://blog.nginx.org/blog/pqc-nginx for more information. The hybrid group sits in its own tuple (<code>X25519MLKEM768/X25519:prime256v1</code>, OpenSSL 3.5 or later): a client that supports it always gets it, even when it lists X25519 first. 
+* Post-quantum notes, from the [PQC-Readiness](https://github.com/stylersnico/PQC-Readiness) audit scripts:
+  * **OpenSSL 3.5 or later is required** for the default <code>ssl_ecdh_curve</code> line. With OpenSSL 3.0 (Debian 12, Ubuntu 24.04) nginx refuses to start on it: use <code>ssl_ecdh_curve X25519:prime256v1;</code> there, without any post-quantum key exchange.
+  * Prefer OpenSSL **3.5.6+ / 3.6.2+**: CVE-2026-2673 makes a group list that uses <code>DEFAULT</code> lose its hybrid tier. The list here is explicit, so keep it that way.
+  * CNSA 2.0 levels: a commented <code>SecP384r1MLKEM1024:X25519MLKEM768/secp384r1:X25519:prime256v1</code> line is next to the default one.
+  * **Certificates**: from 2027-03-15, Chrome 164+ blocks chains to its root store that have a P-256 key on any CA certificate (root, intermediate or cross-certificate). A P-256 leaf key stays fine, and private CAs are not concerned. Check the chain your CA serves.
+  * To check that the hybrid is **enforced** and not only accepted (a client that prefers X25519 must still get <code>X25519MLKEM768</code>): <code>./linux/pqc-check.sh --no-local --probe your.host:443=your.host</code> from PQC-Readiness.
 * HTTP2 with ALPN
 * Threads AIO
 * CHACHA20_POLY1305
